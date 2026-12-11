@@ -1,0 +1,11 @@
+job_id,job_date,client_name,client_email,client_address,service,quantity,unit,unit_price,status,invoice_no,invoice_date,due_date,amount_due,invoice_link,reminders_sent,last_reminder
+1042,2026-10-31,Brackwyth Dental,brackwyth@example.com,"12 Quay Street, Kestlemouth",Office cleaning (weekly),4,hours,45,Paid,INV-1042,2026-11-01,2026-11-15,180,,0,
+1043,2026-11-02,Tamsowick Lettings,tamsowick@example.com,"7 Fern Row, Kestlemouth","Deep clean, 3-bedroom home",1,job,320,Invoiced,INV-1043,2026-11-03,2026-11-17,320,,1,2026-11-20
+1044,2026-11-07,Selwhistle Café,selwhistle@example.com,"3 Market Square, Kestlemouth",Kitchen deep clean,5,hours,55,Invoiced,INV-1044,2026-11-08,2026-11-22,275,,0,
+1045,2026-11-14,Varrowdean Physio,varrowdean@example.com,"88 Mill Lane, Kestlemouth",Office cleaning (weekly),4,hours,45,Invoiced,INV-1045,2026-11-15,2026-11-29,180,,0,
+1046,2026-12-05,Brackwyth Dental,brackwyth@example.com,"12 Quay Street, Kestlemouth",Office cleaning (weekly),4,hours,45,Done,,,,,,,
+1047,2026-12-06,Tamsowick Lettings,tamsowick@example.com,"7 Fern Row, Kestlemouth","Move-out clean, 2-bedroom apartment",1,job,260,Done,,,,,,,
+1048,2026-12-07,Selwhistle Café,selwhistle@example.com,"3 Market Square, Kestlemouth",Interior window cleaning,3,hours,40,Done,,,,,,,
+1049,2026-12-08,Darrowmint Coworking,darrowmint@example.com,"1 Station Road, Kestlemouth",Office cleaning (weekly),6,hours,45,Done,,,,,,,
+1050,2026-12-12,Tamsowick Lettings,tamsowick@example.com,"7 Fern Row, Kestlemouth",Standard clean,3,hours,40,Scheduled,,,,,,,
+1051,2026-12-14,Varrowdean Physio,varrowdean@example.com,"88 Mill Lane, Kestlemouth",Office cleaning (weekly),4,hours,45,Scheduled,,,,,,,

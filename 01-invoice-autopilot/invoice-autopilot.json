@@ -1,0 +1,650 @@
+{
+  "name": "Invoice autopilot: Google Sheets → Docs → PDF → Gmail",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Find finished jobs\nOnce an hour, every row with the status Done.",
+        "height": 400,
+        "width": 440,
+        "color": 7
+      },
+      "id": "a1778a97-ca72-5afe-acae-8a530068b9a9",
+      "name": "Section: find jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Prepare the invoice\nNumber, dates and amount in one place.",
+        "height": 400,
+        "width": 220,
+        "color": 7
+      },
+      "id": "4b342efa-bc15-5ce5-8c0d-fe468893b6b6",
+      "name": "Section: prepare",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Template to PDF\nCopy the template, fill the placeholders, export a PDF.",
+        "height": 400,
+        "width": 660,
+        "color": 7
+      },
+      "id": "4e17024b-9961-5be9-b1fd-5bede6d05bd0",
+      "name": "Section: template to PDF",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Send and log\nEmail the PDF, then mark the job as Invoiced.",
+        "height": 400,
+        "width": 440,
+        "color": 7
+      },
+      "id": "916db001-2372-5620-a956-a5b67015f4f4",
+      "name": "Section: send and log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Invoice autopilot: Google Sheets → Docs → PDF → Gmail\n@[youtube](JRtD4iUEm6c)\nFor small businesses that bill per job and are tired of writing invoices by hand.\n\n### How it works\nEvery hour the workflow reads your **Jobs** sheet and picks up every job with the status **Done**. For each job it sets the invoice number (INV- plus the job ID), the invoice date and a due date 14 days out, and works out the amount. It copies your Google Docs invoice template, replaces the [[placeholders]], downloads the filled doc as a PDF and emails it to the client with Gmail. Then it writes the invoice number, dates, amount and a link back to the sheet and sets the status to **Invoiced**, so no job is billed twice.\n\n### Setup\n1. Create a Google Sheet with a tab named **Jobs** and the columns from `jobs-sheet.csv`. Keep dates as text (yyyy-MM-dd).\n2. Upload `invoice-template.docx` to Google Drive and save it as a Google Doc.\n3. Connect Google Sheets, Drive, Docs and Gmail credentials.\n4. Pick your sheet in *Get finished jobs* and *Mark as invoiced*, your template in *Copy invoice template*.\n5. Put your own address in client_email, set one job to Done, run once, then activate.\n\nFiles: https://github.com/amafida/unbusy-builds/tree/main/01-invoice-autopilot\n\n### Customization\nPayment terms live in *Prepare invoice*, sender name and wording in *Email invoice*. Add a column, a [[placeholder]] in the template and a replace action in *Fill in invoice*.\n\n**Limits:** one invoice per job, no tax lines. If *Mark as invoiced* fails after the email went out, the next run invoices that job again, so check failed executions.",
+        "height": 1080,
+        "width": 560,
+        "color": 1
+      },
+      "id": "660deb46-059b-5886-ad08-7e6002e05941",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "7b7454f5-1a59-437f-825b-b17a2c45a2d1",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "Done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12f61555-3d17-4130-b813-89b08e2d7d1b",
+      "name": "Get finished jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        0
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "70ab895c-3695-4d5d-a095-2eee42a9a928",
+              "name": "invoice_no",
+              "value": "=INV-{{ $json.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "45336675-7149-4928-8ded-6a33bc56e8e0",
+              "name": "invoice_date",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "82f17e23-435c-497d-8f9c-934ddca71585",
+              "name": "due_date",
+              "value": "={{ $now.plus({ days: 14 }).toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            },
+            {
+              "id": "ca34aa57-4dd8-4a41-a7b7-91e90f9dcb5a",
+              "name": "amount",
+              "value": "={{ Number($json.quantity) * Number($json.unit_price) }}",
+              "type": "number"
+            },
+            {
+              "id": "b2bcd99e-e35c-44ac-89d6-172f421a7817",
+              "name": "amount_text",
+              "value": "={{ '$' + (Number($json.quantity) * Number($json.unit_price)).toFixed(2) }}",
+              "type": "string"
+            },
+            {
+              "id": "e25a504a-441b-4ccc-803d-4f40d7151a4d",
+              "name": "unit_price_text",
+              "value": "={{ '$' + Number($json.unit_price).toFixed(2) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c72cb558-b686-4bc0-8d24-9174143eeebb",
+      "name": "Prepare invoice",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "copy",
+        "fileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "name": "=Invoice {{ $json.invoice_no }} - {{ $json.client_name }}",
+        "sameFolder": true,
+        "options": {}
+      },
+      "id": "80b74e81-097f-4a95-9ae4-bfe7ed9350c6",
+      "name": "Copy invoice template",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentURL": "={{ $json.id }}",
+        "actionsUi": {
+          "actionFields": [
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[invoice_no]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.invoice_no }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[invoice_date]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.invoice_date }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[due_date]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.due_date }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[client_name]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.client_name }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[client_address]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.client_address }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[service]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.service }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[job_date]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.job_date }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[quantity]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.quantity }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[unit]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.unit }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[unit_price]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.unit_price_text }}",
+              "matchCase": true
+            },
+            {
+              "object": "text",
+              "action": "replaceAll",
+              "text": "[[amount_due]]",
+              "replaceText": "={{ $('Prepare invoice').item.json.amount_text }}",
+              "matchCase": true
+            }
+          ]
+        }
+      },
+      "id": "00e16efb-220a-4fa6-9c45-8f3167e09db7",
+      "name": "Fill in invoice",
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Copy invoice template').item.json.id }}"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "application/pdf"
+            }
+          },
+          "fileName": "={{ $('Prepare invoice').item.json.invoice_no }}.pdf"
+        }
+      },
+      "id": "f1fd72ea-615b-4d84-ae2d-563c829a1429",
+      "name": "Download as PDF",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare invoice').item.json.client_email }}",
+        "subject": "=Invoice {{ $('Prepare invoice').item.json.invoice_no }} from Corrowby Cleaning Co.",
+        "emailType": "text",
+        "message": "=Hi {{ $('Prepare invoice').item.json.client_name }},\n\nthank you for choosing Corrowby. Attached is invoice {{ $('Prepare invoice').item.json.invoice_no }} for {{ $('Prepare invoice').item.json.service }} on {{ $('Prepare invoice').item.json.job_date }}.\n\nAmount due: {{ $('Prepare invoice').item.json.amount_text }}\nDue date: {{ $('Prepare invoice').item.json.due_date }}\n\nPlease use {{ $('Prepare invoice').item.json.invoice_no }} as the payment reference.\n\nBest,\nCorrowby Cleaning Co.",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Corrowby Cleaning Co.",
+          "attachmentsUi": {
+            "attachmentsBinary": [
+              {
+                "property": "data"
+              }
+            ]
+          }
+        }
+      },
+      "id": "26397038-5741-4f28-97a2-497b2a86dd42",
+      "name": "Email invoice",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        0
+      ],
+      "webhookId": "8b24e3dd-1f08-46b5-abe6-b4877bda0be4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "job_id"
+          ],
+          "schema": [
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_date",
+              "displayName": "job_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_name",
+              "displayName": "client_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_email",
+              "displayName": "client_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_address",
+              "displayName": "client_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit",
+              "displayName": "unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount_due",
+              "displayName": "amount_due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_link",
+              "displayName": "invoice_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reminders_sent",
+              "displayName": "reminders_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder",
+              "displayName": "last_reminder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "value": {
+            "job_id": "={{ $('Prepare invoice').item.json.job_id }}",
+            "status": "Invoiced",
+            "invoice_no": "={{ $('Prepare invoice').item.json.invoice_no }}",
+            "invoice_date": "={{ $('Prepare invoice').item.json.invoice_date }}",
+            "due_date": "={{ $('Prepare invoice').item.json.due_date }}",
+            "amount_due": "={{ $('Prepare invoice').item.json.amount }}",
+            "invoice_link": "=https://docs.google.com/document/d/{{ $('Copy invoice template').item.json.id }}",
+            "reminders_sent": "0"
+          }
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "c9cc5504-9ea7-4c11-889d-cfc60f7db0f8",
+      "name": "Mark as invoiced",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1540,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Get finished jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get finished jobs": {
+      "main": [
+        [
+          {
+            "node": "Prepare invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare invoice": {
+      "main": [
+        [
+          {
+            "node": "Copy invoice template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Copy invoice template": {
+      "main": [
+        [
+          {
+            "node": "Fill in invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fill in invoice": {
+      "main": [
+        [
+          {
+            "node": "Download as PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download as PDF": {
+      "main": [
+        [
+          {
+            "node": "Email invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email invoice": {
+      "main": [
+        [
+          {
+            "node": "Mark as invoiced",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}

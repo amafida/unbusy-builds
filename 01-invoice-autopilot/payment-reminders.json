@@ -1,0 +1,519 @@
+{
+  "name": "Payment reminders for overdue invoices (Sheets + Gmail)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Find open invoices\nEvery morning, all rows with the status Invoiced.",
+        "height": 400,
+        "width": 440,
+        "color": 7
+      },
+      "id": "c0c5bd6c-301c-5fab-9389-27b060a950e8",
+      "name": "Section: find open invoices",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Who gets a reminder?\nPast due, fewer than 3 reminders, none this week.",
+        "height": 400,
+        "width": 220,
+        "color": 7
+      },
+      "id": "42e19ef4-87f0-5d44-ac78-e2b37a4ebb1b",
+      "name": "Section: who gets a reminder",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        380,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Write and send\nFriendly, second or final reminder by email.",
+        "height": 400,
+        "width": 440,
+        "color": 7
+      },
+      "id": "3779bf29-0a43-58f1-af83-7ec2f7ed7ed4",
+      "name": "Section: write and send",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Log it\nCount the reminder and save today's date.",
+        "height": 400,
+        "width": 220,
+        "color": 7
+      },
+      "id": "7e59219d-7b1e-5308-8001-753b212dc356",
+      "name": "Section: log it",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Payment reminders for overdue invoices (Google Sheets + Gmail)\n@[youtube](JRtD4iUEm6c)\nThe second half of the invoice autopilot: polite reminders until the client pays.\n\n### How it works\nEvery morning at 9 the workflow reads the **Jobs** sheet and takes every row with the status **Invoiced**. A filter keeps only invoices that are past their due date, have had fewer than 3 reminders and got no reminder in the last 7 days. For each one it counts the days overdue and picks the subject: friendly, second or final reminder. Gmail sends the reminder, then the sheet gets the new reminder count and today's date in last_reminder. When a client pays, set the status to **Paid** and the reminders stop.\n\n### Setup\n1. Use the Jobs sheet from the invoice autopilot (columns in `jobs-sheet.csv`, including reminders_sent and last_reminder).\n2. Connect Google Sheets and Gmail credentials.\n3. Pick your sheet in *Get open invoices* and *Log reminder*.\n4. Check the time zone in the workflow settings: 9 am is in that zone.\n5. Test with an overdue row that has your own address in client_email, then activate.\n\nFiles: https://github.com/amafida/unbusy-builds/tree/main/01-invoice-autopilot\n\n### Customization\nChange the time in *Every morning at 9*, the limits (3 reminders, 7 days) in *Overdue, not reminded this week* and the wording in *Send reminder*.\n\n**Limits:** if *Log reminder* fails after the email went out, the next run sends that reminder again.",
+        "height": 1080,
+        "width": 560,
+        "color": 1
+      },
+      "id": "660deb46-059b-5886-ad08-7e6002e05941",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -700,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "ddf85690-c4c8-43f5-831d-fcced3ac5604",
+      "name": "Every morning at 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "status",
+              "lookupValue": "Invoiced"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f034e77d-fa7f-464f-8a99-e5bb4aad91d8",
+      "name": "Get open invoices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "304a16a5-a84a-4764-87ba-7b2dbc6f2136",
+              "leftValue": "={{ $json.due_date }}",
+              "rightValue": "={{ $today }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            },
+            {
+              "id": "36dfc586-8ca0-4587-af9d-9a92ef783857",
+              "leftValue": "={{ Number($json.reminders_sent || 0) }}",
+              "rightValue": 3,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "cfcfcc4d-a126-44bd-8506-8df8d49ab71a",
+              "leftValue": "={{ !$json.last_reminder || DateTime.fromISO(String($json.last_reminder)) <= $today.minus({ days: 7 }) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e7ec775a-1eca-45be-a05f-cee1a2aa4d09",
+      "name": "Overdue, not reminded this week",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "48611932-cb5f-4fb4-8229-e4c9f2477a08",
+              "name": "reminder_no",
+              "value": "={{ Number($json.reminders_sent || 0) + 1 }}",
+              "type": "number"
+            },
+            {
+              "id": "cb49b43a-1a24-4a35-bfb4-b64058568b40",
+              "name": "days_overdue",
+              "value": "={{ Math.floor($today.diff(DateTime.fromISO(String($json.due_date)), 'days').days) }}",
+              "type": "number"
+            },
+            {
+              "id": "5aff6d5b-8648-49bc-ad2e-53d631c1df39",
+              "name": "amount_text",
+              "value": "={{ '$' + Number($json.amount_due).toFixed(2) }}",
+              "type": "string"
+            },
+            {
+              "id": "a322f2c4-5d83-400e-ad22-7dd87f2571cb",
+              "name": "subject_prefix",
+              "value": "={{ ['Friendly reminder', 'Second reminder', 'Final reminder'][Number($json.reminders_sent || 0)] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "47bd76a0-325c-495f-b213-33a4165681d8",
+      "name": "Write reminder",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.client_email }}",
+        "subject": "={{ $json.subject_prefix }}: invoice {{ $json.invoice_no }}",
+        "emailType": "text",
+        "message": "=Hi {{ $json.client_name }},\n\na quick reminder that invoice {{ $json.invoice_no }} ({{ $json.amount_text }}) was due on {{ $json.due_date }}, {{ $json.days_overdue }} days ago.\n\nIf you have already paid, thank you, and please ignore this email. Otherwise, please use {{ $json.invoice_no }} as the payment reference.\n\nBest,\nCorrowby Cleaning Co.",
+        "options": {
+          "appendAttribution": false,
+          "senderName": "Corrowby Cleaning Co."
+        }
+      },
+      "id": "ff67c849-8f5b-4137-9d31-e96467894924",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "webhookId": "61b35bb9-7d9b-429b-b3db-cb1d95ae0251"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Jobs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "job_id"
+          ],
+          "schema": [
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "job_date",
+              "displayName": "job_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_name",
+              "displayName": "client_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_email",
+              "displayName": "client_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "client_address",
+              "displayName": "client_address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "quantity",
+              "displayName": "quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit",
+              "displayName": "unit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "unit_price",
+              "displayName": "unit_price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_no",
+              "displayName": "invoice_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "amount_due",
+              "displayName": "amount_due",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "invoice_link",
+              "displayName": "invoice_link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "reminders_sent",
+              "displayName": "reminders_sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_reminder",
+              "displayName": "last_reminder",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "value": {
+            "job_id": "={{ $('Write reminder').item.json.job_id }}",
+            "reminders_sent": "={{ $('Write reminder').item.json.reminder_no }}",
+            "last_reminder": "={{ $today.toFormat('yyyy-MM-dd') }}"
+          }
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "142d7ab0-0432-46e8-a6bf-d12ea3ef7c62",
+      "name": "Log reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Every morning at 9": {
+      "main": [
+        [
+          {
+            "node": "Get open invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get open invoices": {
+      "main": [
+        [
+          {
+            "node": "Overdue, not reminded this week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Overdue, not reminded this week": {
+      "main": [
+        [
+          {
+            "node": "Write reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write reminder": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Log reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
